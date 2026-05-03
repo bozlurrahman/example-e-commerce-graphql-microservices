@@ -1,0 +1,5 @@
+gateway/node_modules/
+order-service/node_modules/
+user-service/node_modules/
+user-service/src/@generated/
+order-service/src/@generated/

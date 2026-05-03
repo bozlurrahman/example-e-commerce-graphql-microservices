@@ -1,0 +1,36 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+generator nestgraphql {
+  provider              = "prisma-nestjs-graphql"
+  output                = "../src/@generated"
+  reExport              = Directories
+  noAtomicOperations    = true
+  emitSingle            = false
+  graphqlScalars_Decimal_name = "GraphQLDecimal"
+  graphqlScalars_Decimal_specifier = "graphql-type-json"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  name      String
+  /// @HideField({ input: false, output: true })
+  password  String
+  role      Role     @default(CUSTOMER)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("users")
+}
+
+enum Role {
+  CUSTOMER
+  ADMIN
+}

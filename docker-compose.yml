@@ -1,0 +1,105 @@
+
+services:
+  # ── Databases ──────────────────────────────────────────────────
+  user-db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: users_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - user-db-data:/var/lib/postgresql/data
+    ports:
+      - "5433:5432"   # exposed on 5433 to avoid conflict
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  order-db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: orders_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - order-db-data:/var/lib/postgresql/data
+    ports:
+      - "5434:5432"   # exposed on 5434 to avoid conflict
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # ── Redis ──────────────────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - "6380:6379"          # ← host:container  (6380 on host, 6379 inside Docker)
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  # ── Services ───────────────────────────────────────────────────
+  user-service:
+    build:
+      context: ./user-service
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "3001:3001"
+    environment:
+      USER_DATABASE_URL: postgresql://postgres:postgres@user-db:5432/users_db
+      JWT_SECRET: super-secret-jwt-key-change-in-prod
+      INTERNAL_SECRET: internal-secret-change-in-prod
+      REDIS_URL: redis://redis:6380
+    depends_on:
+      user-db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  order-service:
+    build:
+      context: ./order-service
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "3002:3002"
+    environment:
+      ORDER_DATABASE_URL: postgresql://postgres:postgres@order-db:5432/orders_db
+      INTERNAL_SECRET: internal-secret-change-in-prod
+      REDIS_URL: redis://redis:6380
+    depends_on:
+      order-db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  gateway:
+    build:
+      context: ./gateway
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      JWT_SECRET: super-secret-jwt-key-change-in-prod
+      INTERNAL_SECRET: internal-secret-change-in-prod
+      REDIS_URL: redis://redis:6380
+      USER_SERVICE_URL: http://user-service:3001/graphql
+      ORDER_SERVICE_URL: http://order-service:3002/graphql
+    depends_on:
+      - user-service
+      - order-service
+
+volumes:
+  user-db-data:
+  order-db-data:

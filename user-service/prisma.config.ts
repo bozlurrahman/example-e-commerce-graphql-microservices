@@ -1,0 +1,19 @@
+import path from 'node:path';
+import { defineConfig } from 'prisma/config';
+import { PrismaPg } from '@prisma/adapter-pg';
+
+export default defineConfig({
+  // earlyAccess: true,
+  schema: path.join('prisma', 'schema.prisma'),
+  migrations: {
+    // async adapter() {
+    //   const { Pool } = await import('pg');
+    //   const pool = new Pool({
+    //     connectionString: process.env.USER_DATABASE_URL,
+    //   });
+    //   return new PrismaPg(pool);
+    // },
+    path: path.join('prisma', 'migrations'),
+    
+  },
+});
