@@ -35,6 +35,23 @@ services:
       timeout: 5s
       retries: 5
 
+  product-db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: products_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - product-db-data:/var/lib/postgresql/data
+    ports:
+      - "5435:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
   # ── Redis ──────────────────────────────────────────────────────
   redis:
     image: redis:7-alpine
@@ -83,6 +100,23 @@ services:
       redis:
         condition: service_healthy
 
+  product-service:
+    build:
+      context: ./product-service
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "3003:3003"
+    environment:
+      PRODUCT_DATABASE_URL: postgresql://postgres:postgres@product-db:5432/products_db
+      INTERNAL_SECRET: internal-secret-change-in-prod
+      REDIS_URL: redis://redis:6380
+    depends_on:
+      product-db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
   gateway:
     build:
       context: ./gateway
@@ -96,10 +130,13 @@ services:
       REDIS_URL: redis://redis:6380
       USER_SERVICE_URL: http://user-service:3001/graphql
       ORDER_SERVICE_URL: http://order-service:3002/graphql
+      PRODUCT_SERVICE_URL: http://product-service:3003/graphql
     depends_on:
       - user-service
       - order-service
+      - product-service
 
 volumes:
   user-db-data:
   order-db-data:
+  product-db-data:

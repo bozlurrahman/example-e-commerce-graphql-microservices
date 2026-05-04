@@ -1,8 +1,8 @@
 import { Module } from '@nestjs/common';
-import { OrderResolver } from './order.resolver';
+import { OrderResolver, OrderItemResolver } from './order.resolver';
 import { OrderService } from './order.service';
 
 @Module({
-  providers: [OrderResolver, OrderService],
+  providers: [OrderResolver, OrderItemResolver, OrderService],
 })
 export class OrderModule {}

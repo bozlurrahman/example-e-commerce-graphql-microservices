@@ -1,23 +1,23 @@
-import { Module } from '@nestjs/common';
-import { GraphQLModule } from '@nestjs/graphql';
-import { ApolloGatewayDriver, ApolloGatewayDriverConfig } from '@nestjs/apollo';
-import { IntrospectAndCompose, RemoteGraphQLDataSource } from '@apollo/gateway';
-import Redis from 'ioredis';
-import * as jwt from 'jsonwebtoken';
+import { Module } from "@nestjs/common";
+import { GraphQLModule } from "@nestjs/graphql";
+import { ApolloGatewayDriver, ApolloGatewayDriverConfig } from "@nestjs/apollo";
+import { IntrospectAndCompose, RemoteGraphQLDataSource } from "@apollo/gateway";
+import Redis from "ioredis";
+import * as jwt from "jsonwebtoken";
 
-const redis = new Redis(process.env.REDIS_URL || 'redis://localhost:6379');
+const redis = new Redis(process.env.REDIS_URL || "redis://localhost:6379");
 
 // Forwards decoded user context as trusted headers to subgraphs
 class AuthenticatedDataSource extends RemoteGraphQLDataSource {
   willSendRequest({ request, context }: any) {
     if (context?.userId) {
-      request.http.headers.set('x-user-id', context.userId);
-      request.http.headers.set('x-user-role', context.userRole || 'CUSTOMER');
+      request.http.headers.set("x-user-id", context.userId);
+      request.http.headers.set("x-user-role", context.userRole || "CUSTOMER");
     }
     // Internal secret so services can confirm request came from gateway
     request.http.headers.set(
-      'x-internal-secret',
-      process.env.INTERNAL_SECRET || 'internal-secret',
+      "x-internal-secret",
+      process.env.INTERNAL_SECRET || "internal-secret",
     );
   }
 }
@@ -28,8 +28,8 @@ class AuthenticatedDataSource extends RemoteGraphQLDataSource {
       driver: ApolloGatewayDriver,
       server: {
         context: async ({ req }: any) => {
-          const authHeader = req.headers['authorization'];
-          const token = authHeader?.startsWith('Bearer ')
+          const authHeader = req.headers["authorization"];
+          const token = authHeader?.startsWith("Bearer ")
             ? authHeader.slice(7)
             : null;
 
@@ -42,7 +42,7 @@ class AuthenticatedDataSource extends RemoteGraphQLDataSource {
 
             const payload = jwt.verify(
               token,
-              process.env.JWT_SECRET || 'secret',
+              process.env.JWT_SECRET || "secret",
             ) as { sub: string; role: string };
 
             return { userId: payload.sub, userRole: payload.role };
@@ -55,12 +55,21 @@ class AuthenticatedDataSource extends RemoteGraphQLDataSource {
         supergraphSdl: new IntrospectAndCompose({
           subgraphs: [
             {
-              name: 'users',
-              url: process.env.USER_SERVICE_URL || 'http://localhost:3001/graphql',
+              name: "users",
+              url:
+                process.env.USER_SERVICE_URL || "http://localhost:3001/graphql",
             },
             {
-              name: 'orders',
-              url: process.env.ORDER_SERVICE_URL || 'http://localhost:3002/graphql',
+              name: "orders",
+              url:
+                process.env.ORDER_SERVICE_URL ||
+                "http://localhost:3002/graphql",
+            },
+            {
+              name: "products",
+              url:
+                process.env.PRODUCT_SERVICE_URL ||
+                "http://localhost:3003/graphql",
             },
           ],
         }),
